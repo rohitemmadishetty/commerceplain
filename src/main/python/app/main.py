@@ -3,6 +3,7 @@ from api import apifactory as fp
 from models import user, actions
 from dto import employee
 from dto import orders as order_dto
+from dto import user_accounts as account_dto
 import json
 import copy
 from pathlib import Path
@@ -17,7 +18,12 @@ import uuid
 app = fp.CoreAPI.getAPIObject()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -154,9 +160,43 @@ class CheckoutItem(BaseModel):
 class CheckoutRequest(BaseModel):
     items: list[CheckoutItem]
 
+
+class SignUpRequest(BaseModel):
+    username: str
+    email: str
+    password: str
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
 @app.get("/")
 def api_home():
     return {"message": "Home!"}
+
+
+@app.post("/auth/signup")
+def signup(payload: SignUpRequest):
+    if len(payload.password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
+    try:
+        account = account_dto.create_account(
+            username=payload.username.strip(),
+            email=payload.email.strip().lower(),
+            password=payload.password,
+        )
+        return {"message": "Account created.", "account": account}
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post("/auth/login")
+def login(payload: LoginRequest):
+    account = account_dto.authenticate(payload.username.strip(), payload.password)
+    if not account:
+        raise HTTPException(status_code=401, detail="Invalid username or password.")
+    return {"message": "Login successful.", "account": account}
 
 @app.get("/hello")
 def say_hello():

@@ -1,30 +1,67 @@
 import { useState } from "react";
-import { checkoutCart, fetchUserInfo, updateOrder } from "./api";
+import { checkoutCart, fetchOrdersDb, loginAccount, signupAccount, updateOrder } from "./api";
 import UserInfoCard from "./components/UserInfoCard";
 import ProductsSection from "./components/ProductsSection";
 
-const DEFAULT_USER = "rohitemmadishetty";
-
 function App() {
-  const [userId, setUserId] = useState(DEFAULT_USER);
+  const [userId, setUserId] = useState("");
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
-  const [userError, setUserError] = useState("");
-  const [userLoading, setUserLoading] = useState(false);
+  const [authMode, setAuthMode] = useState("signin");
+  const [authForm, setAuthForm] = useState({ username: "", email: "", password: "" });
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authNotice, setAuthNotice] = useState("");
   const [orderUpdateError, setOrderUpdateError] = useState("");
   const [checkoutError, setCheckoutError] = useState("");
 
-  const loadUser = async () => {
-    setUserLoading(true);
-    setUserError("");
+  const onAuthFieldChange = (field, value) => {
+    setAuthForm((previous) => ({ ...previous, [field]: value }));
+  };
+
+  const authenticate = async () => {
+    setAuthLoading(true);
+    setAuthError("");
+    setAuthNotice("");
     try {
-      const data = await fetchUserInfo(userId.trim());
-      setUser(data);
+      const username = authForm.username.trim();
+      const password = authForm.password;
+      if (!username || !password) {
+        throw new Error("Username and password are required.");
+      }
+
+      if (authMode === "signup") {
+        const email = authForm.email.trim();
+        if (!email) {
+          throw new Error("Email is required for account creation.");
+        }
+        await signupAccount({ username, email, password });
+        setAuthNotice("Account created successfully. Signed in now.");
+      }
+
+      const loginData = await loginAccount({ username, password });
+      const ordersData = await fetchOrdersDb(username);
+      setUserId(username);
+      setUser({
+        id: loginData.account?.id,
+        name: loginData.account?.username ?? username,
+        email: loginData.account?.email ?? "-",
+        orders: ordersData.orders ?? []
+      });
+      setIsAuthenticated(true);
     } catch (error) {
-      setUserError(error.message);
-      setUser(null);
+      setAuthError(error.message);
     } finally {
-      setUserLoading(false);
+      setAuthLoading(false);
     }
+  };
+
+  const signOut = () => {
+    setIsAuthenticated(false);
+    setUser(null);
+    setUserId("");
+    setAuthError("");
+    setAuthNotice("");
   };
 
   const handleOrderUpdate = async (orderId, payload) => {
@@ -75,37 +112,68 @@ function App() {
     }
   };
 
+  if (!isAuthenticated) {
+    return (
+      <main className="page auth-page">
+        <h1>CommercePlain Storefront</h1>
+        <div className="card auth-card">
+          <h2>{authMode === "signin" ? "Sign In" : "Create Account"}</h2>
+          <div className="auth-grid">
+            <input
+              value={authForm.username}
+              onChange={(event) => onAuthFieldChange("username", event.target.value)}
+              placeholder="Username"
+            />
+            {authMode === "signup" ? (
+              <input
+                value={authForm.email}
+                onChange={(event) => onAuthFieldChange("email", event.target.value)}
+                placeholder="Email"
+              />
+            ) : null}
+            <input
+              type="password"
+              value={authForm.password}
+              onChange={(event) => onAuthFieldChange("password", event.target.value)}
+              placeholder="Password"
+            />
+            <button onClick={authenticate} disabled={authLoading}>
+              {authLoading ? "Please wait..." : authMode === "signin" ? "Sign In" : "Create Account & Sign In"}
+            </button>
+            <button
+              className="secondary-button"
+              onClick={() => setAuthMode(authMode === "signin" ? "signup" : "signin")}
+              disabled={authLoading}
+            >
+              {authMode === "signin" ? "Need an account? Sign up" : "Have an account? Sign in"}
+            </button>
+          </div>
+          {authNotice ? <p className="success">{authNotice}</p> : null}
+          {authError ? <p className="error">{authError}</p> : null}
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="page">
       <h1>CommercePlain Storefront</h1>
 
       <div className="card customer-card">
         <h2>Customer Account</h2>
-        <div className="row customer-auth-row">
-          <input
-            value={userId}
-            onChange={(event) => setUserId(event.target.value)}
-            placeholder="Enter customer id"
-          />
-          <button onClick={loadUser} disabled={userLoading}>
-            {userLoading ? "Signing in..." : "Sign In"}
-          </button>
+        <div className="customer-summary">
+          <p><strong>Signed in as:</strong> {user?.name ?? userId}</p>
+          <p><strong>Customer ID:</strong> {user?.id ?? "-"}</p>
+          <p><strong>Email:</strong> {user?.email ?? "-"}</p>
+          <p><strong>Total Orders:</strong> {Array.isArray(user?.orders) ? user.orders.length : 0}</p>
         </div>
-        {user ? (
-          <div className="customer-summary">
-            <p><strong>Signed in as:</strong> {user.name ?? userId}</p>
-            <p><strong>Customer ID:</strong> {user.id ?? "-"}</p>
-            <p><strong>Total Orders:</strong> {Array.isArray(user.orders) ? user.orders.length : 0}</p>
-          </div>
-        ) : (
-          <p className="muted">Sign in to view account details and checkout products.</p>
-        )}
+        <button className="secondary-button" onClick={signOut}>Sign Out</button>
       </div>
 
       <UserInfoCard
         user={user}
-        loading={userLoading}
-        error={userError || orderUpdateError || checkoutError}
+        loading={false}
+        error={orderUpdateError || checkoutError}
         onUpdateOrder={handleOrderUpdate}
       />
 

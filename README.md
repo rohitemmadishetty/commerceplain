@@ -20,6 +20,11 @@ Persistence notes:
 - Detailed order fields are persisted in `order_details` (product + pricing + totals).
 - Existing compact fields are also persisted in `orders` for backward compatibility.
 
+## Authentication APIs
+
+- `POST /auth/signup` creates an account in `user_accounts` with hashed password storage.
+- `POST /auth/login` authenticates username/password against `user_accounts`.
+
 ## Build with uv
 
 From the project root:
@@ -42,7 +47,9 @@ npm install
 npm run dev
 ```
 
-Frontend runs on `http://localhost:5173` and calls backend APIs on `http://localhost:8000`.
+In development, API requests use the Vite proxy (`/api` → `http://127.0.0.1:8000`), so start the backend on port **8000** first. Override with `VITE_API_BASE_URL` if needed.
+
+Frontend dev server: `http://localhost:5173` (use this URL so auth and CORS match; `127.0.0.1` is also allowed).
 
 ## Frontend dependency risk note
 
