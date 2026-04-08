@@ -10,5 +10,53 @@
       "name": "sampleuser",
       "following": 7
     }
+  },
+  "user_orders": {
+    "rohitemmadishetty": [
+      {
+        "order_id": "ORD-1001",
+        "status": "SHIPPED",
+        "product": {
+          "product_id": "PRD-501",
+          "name": "Wireless Mouse",
+          "category": "Electronics"
+        },
+        "pricing": {
+          "unit_price": 29.99,
+          "quantity": 2,
+          "tax": 3.6
+        }
+      },
+      {
+        "order_id": "ORD-1002",
+        "status": "PROCESSING",
+        "product": {
+          "product_id": "PRD-777",
+          "name": "Laptop Stand",
+          "category": "Accessories"
+        },
+        "pricing": {
+          "unit_price": 49.5,
+          "quantity": 1,
+          "tax": 2.48
+        }
+      }
+    ],
+    "sampleuser": [
+      {
+        "order_id": "ORD-2001",
+        "status": "DELIVERED",
+        "product": {
+          "product_id": "PRD-321",
+          "name": "USB-C Hub",
+          "category": "Electronics"
+        },
+        "pricing": {
+          "unit_price": 39.0,
+          "quantity": 1,
+          "tax": 1.95
+        }
+      }
+    ]
   }
 }
