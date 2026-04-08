@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "commerceplain"
+version = "0.1.0"
+description = "CommercePlain FastAPI service"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi",
+  "uvicorn",
+  "httpx",
+  "pydantic",
+  "sqlalchemy",
+  "psycopg2-binary",
+]
+
+[dependency-groups]
+dev = [
+  "pytest",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src/main/python"}
+
+[tool.setuptools.packages.find]
+where = ["src/main/python"]
+namespaces = true

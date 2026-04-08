@@ -1,0 +1,14 @@
+{
+  "github_users": {
+    "rohitemmadishetty": {
+      "id": 98273421,
+      "name": "rohitemmadishetty",
+      "following": 42
+    },
+    "sampleuser": {
+      "id": 10000001,
+      "name": "sampleuser",
+      "following": 7
+    }
+  }
+}
